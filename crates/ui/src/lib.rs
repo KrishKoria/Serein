@@ -13906,6 +13906,134 @@ mod composer_tests {
 		);
 		assert_eq!(messaging.draft_changes, [Id(1), Id(1)]);
 	}
+
+	/// One sidebar frame, returning each painted line and the height of its centre.
+	fn sidebar_text(
+		ctx: &egui::Context,
+		view: &mut MessagingUi,
+		state: &mut State,
+		events: Vec<egui::Event>,
+	) -> Vec<(String, f32)> {
+		fn walk(shape: &egui::Shape, lines: &mut Vec<(String, f32)>) {
+			match shape {
+				egui::Shape::Text(text) => lines.push((
+					// Fluent wraps each argument in invisible isolation marks.
+					text.galley.job.text.replace(['\u{2068}', '\u{2069}'], ""),
+					text.pos.y + text.galley.size().y / 2.0,
+				)),
+				egui::Shape::Vec(shapes) => shapes.iter().for_each(|shape| walk(shape, lines)),
+				_ => {}
+			}
+		}
+		let output = ctx.run_ui(
+			egui::RawInput {
+				screen_rect: Some(egui::Rect::from_min_size(
+					egui::Pos2::ZERO,
+					egui::vec2(240.0, 300.0),
+				)),
+				events,
+				..Default::default()
+			},
+			|ui| {
+				view.sidebar(ui, state, "Synthetic workspace", &mut Vec::new());
+			},
+		);
+		let mut lines = Vec::new();
+		for shape in &output.shapes {
+			walk(&shape.shape, &mut lines);
+		}
+		output.drop_without_applying_deltas();
+		lines
+	}
+
+	#[test]
+	fn boost_goal_sits_below_the_banner_and_scrolls_with_the_channels() {
+		let mut state = test_support::demo_state();
+		state
+			.guilds
+			.iter_mut()
+			.find(|guild| guild.id == Id(10))
+			.unwrap()
+			.banner = Some("a".repeat(32));
+		// Enough channels for the list to scroll.
+		let template = state
+			.channels
+			.iter()
+			.find(|channel| channel.id == Id(20))
+			.unwrap()
+			.clone();
+		for id in 500..520 {
+			let mut channel = template.clone();
+			channel.id = Id(id);
+			state.channels.push(channel);
+		}
+		state.invalidate_navigation();
+		let mut view = MessagingUi {
+			guild: Some(Id(10)),
+			..Default::default()
+		};
+		let ctx = egui::Context::default();
+		let goal = |lines: Vec<(String, f32)>| {
+			lines
+				.into_iter()
+				.find(|(text, _)| text == "Boost Goal")
+				.expect("boost goal is painted")
+				.1
+		};
+		sidebar_text(&ctx, &mut view, &mut state, vec![]);
+		let at_rest = goal(sidebar_text(&ctx, &mut view, &mut state, vec![]));
+		let (list, start) = view.channel_list_view.unwrap();
+		assert!(view.banner_rows > 0, "the server has a banner");
+		assert!(
+			at_rest > list.top() + view.banner_rows as f32 * categories::CHANNEL_ROW,
+			"the bar belongs in the list, below the banner: {at_rest} in {list:?}"
+		);
+
+		let wheel = egui::Event::MouseWheel {
+			unit: egui::MouseWheelUnit::Point,
+			phase: egui::TouchPhase::Move,
+			source: egui::MouseWheelSource::Unknown,
+			delta: egui::vec2(0.0, -60.0),
+			modifiers: egui::Modifiers::NONE,
+		};
+		sidebar_text(
+			&ctx,
+			&mut view,
+			&mut state,
+			vec![egui::Event::PointerMoved(list.center()), wheel],
+		);
+		for _ in 0..30 {
+			sidebar_text(&ctx, &mut view, &mut state, vec![]);
+		}
+		let scrolled = goal(sidebar_text(&ctx, &mut view, &mut state, vec![]));
+		let moved = view.channel_list_view.unwrap().1 - start;
+		assert!(moved > 0.0, "the list scrolled");
+		assert!(
+			(at_rest - scrolled - moved).abs() < 1.0,
+			"the bar scrolls with the list: {at_rest} to {scrolled} over {moved}"
+		);
+	}
+
+	#[test]
+	fn boost_goal_drops_the_target_once_passed() {
+		let mut state = test_support::demo_state();
+		state
+			.guilds
+			.iter_mut()
+			.find(|guild| guild.id == Id(10))
+			.unwrap()
+			.premium_subscription_count = Some(58);
+		let mut view = MessagingUi {
+			guild: Some(Id(10)),
+			..Default::default()
+		};
+		let ctx = egui::Context::default();
+		sidebar_text(&ctx, &mut view, &mut state, vec![]);
+		let lines = sidebar_text(&ctx, &mut view, &mut state, vec![]);
+		let painted = |wanted: &str| lines.iter().any(|(text, _)| text == wanted);
+		assert!(painted("Boost Goal \u{1f389}"), "{lines:?}");
+		assert!(painted("58 Boosts"), "only the count is shown: {lines:?}");
+	}
 }
 
 /// Offline guild/private-call member-row check; no service or audio access.
