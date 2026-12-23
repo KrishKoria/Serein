@@ -90,6 +90,7 @@ find-conversation = 尋找或開始對話
 boost-goal = 衝刺目標
 boost-goal-count = { $boosts }/{ $goal } 次衝刺
 boost-goal-complete = 衝刺目標 🎉
+boost-goal-total = { $count } 次衝刺
 find-conversation-tooltip = 搜尋已載入的對話（Ctrl/Cmd+K）
 friends = 朋友
 members = 成員

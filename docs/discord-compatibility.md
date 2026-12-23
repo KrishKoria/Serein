@@ -3936,3 +3936,12 @@ online count is decoded); they are omitted while no group counts are known.
 Live-account acceptance of the rewritten timestamps and the
 `client_status` group counts remains unverified; covered by offline synthetic
 transform/derivation tests and the native `--demo` fixture only.
+
+## Boost Goal bar — December 23, 2026
+
+The channel list shows the bar when `premium_progress_bar_enabled` is true, with
+`premium_subscription_count` as the boost count. No field in the
+[documented guild object](https://docs.discord.com/developers/resources/guild) or the unofficial
+[userdoccers reference](https://docs.discord.food/resources/guild) carries the goal. Serein uses 33,
+the goal most servers show, for every server. Some servers show 36 and can't be told apart. From 33
+boosts Serein shows the count without a target. This is unverified against the official client.

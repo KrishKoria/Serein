@@ -90,6 +90,7 @@ find-conversation = 查找或开始对话
 boost-goal = 加速目标
 boost-goal-count = { $boosts }/{ $goal } 次加速
 boost-goal-complete = 加速目标 🎉
+boost-goal-total = { $count } 次加速
 find-conversation-tooltip = 搜索已加载的对话（Ctrl/Cmd+K）
 friends = 朋友
 members = 成员

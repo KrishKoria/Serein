@@ -90,6 +90,7 @@ find-conversation = Tìm hoặc bắt đầu cuộc trò chuyện
 boost-goal = Mục tiêu boost
 boost-goal-count = { $boosts }/{ $goal } boost
 boost-goal-complete = Mục tiêu boost 🎉
+boost-goal-total = { $count } boost
 find-conversation-tooltip = Tìm kiếm các cuộc hội thoại đã tải (Ctrl/Cmd+K)
 friends = Bạn bè
 members = Thành viên

@@ -90,6 +90,12 @@ find-conversation = Найти или начать беседу
 boost-goal = Цель бустов
 boost-goal-count = { $boosts }/{ $goal } бустов
 boost-goal-complete = Цель бустов 🎉
+boost-goal-total =
+    { $count ->
+        [one] { $count } буст
+        [few] { $count } буста
+       *[other] { $count } бустов
+    }
 find-conversation-tooltip = Поиск загруженных разговоров (Ctrl/Cmd+K)
 friends = Друзья
 members = Участники

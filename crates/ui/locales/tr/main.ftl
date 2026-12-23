@@ -90,6 +90,7 @@ find-conversation = Sohbet bul ya da başlat
 boost-goal = Boost hedefi
 boost-goal-count = { $boosts }/{ $goal } boost
 boost-goal-complete = Boost hedefi 🎉
+boost-goal-total = { $count } boost
 find-conversation-tooltip = Yüklenen konuşmaları arayın (Ctrl/Cmd+K)
 friends = Arkadaşlar
 members = Üyeler

@@ -24,6 +24,93 @@ fn guide_notice(error: &str) -> &str {
 	}
 }
 
+/// The Boost Goal bar, centred in its row. Display only until the Server Boosts screen lands
+/// (#1556), so it promises no navigation.
+fn boost_goal(ui: &egui::Ui, row: Rect, response: &egui::Response, boosts: u32) {
+	let colors = design::palette(ui);
+	let goal = model::Guild::BOOST_GOAL;
+	let done = boosts >= goal;
+	let label = translate(if done {
+		"boost-goal-complete"
+	} else {
+		"boost-goal"
+	});
+	// Past the goal there is no target left to show.
+	let count = if done {
+		translate_count("boost-goal-total", boosts as usize, &[])
+	} else {
+		translate_args(
+			"boost-goal-count",
+			&[("boosts", &boosts.to_string()), ("goal", &goal.to_string())],
+		)
+	};
+	let rect = Rect::from_center_size(row.center(), vec2(row.width(), 26.0));
+	let painter = ui.painter();
+	let radius = 13.0;
+	painter.rect_filled(rect, radius, colors.hover);
+	if boosts > 0 {
+		let frac = (boosts as f32 / goal.max(1) as f32).clamp(0.0, 1.0);
+		let inner = rect.shrink(2.0);
+		let fill = Rect::from_min_size(
+			inner.min,
+			vec2(
+				(inner.width() * frac)
+					.max(inner.height())
+					.min(inner.width()),
+				inner.height(),
+			),
+		);
+		let pink = Color32::from_rgb(0xff, 0x4c, 0xd2);
+		painter.rect_filled(fill, radius - 2.0, pink.gamma_multiply(0.35));
+	}
+	let font = FontId::proportional(12.0);
+	let layout = |text: String| painter.layout_no_wrap(text, font.clone(), colors.text);
+	let count_galley = layout(count.clone());
+	let count_left = rect.right() - count_galley.size().x - 8.0;
+	let label_max = (count_left - rect.left() - 16.0).max(0.0);
+	let mut label_galley = layout(label.clone());
+	if label_galley.size().x > label_max {
+		// Clip the label to the space left beside the count instead of painting over it at
+		// narrow widths. The ellipsis counts against the budget, and if even it alone does
+		// not fit, paint nothing.
+		let ellipsis_w = layout("…".to_owned()).size().x;
+		let shown = if ellipsis_w > label_max {
+			String::new()
+		} else {
+			let mut shown = String::new();
+			for ch in label.chars() {
+				let candidate = format!("{shown}{ch}");
+				if layout(candidate.clone()).size().x + ellipsis_w > label_max {
+					break;
+				}
+				shown = candidate;
+			}
+			format!("{shown}…")
+		};
+		label_galley = layout(shown);
+	}
+	painter.galley(
+		pos2(
+			rect.left() + 8.0,
+			rect.center().y - label_galley.size().y / 2.0,
+		),
+		label_galley,
+		colors.text,
+	);
+	painter.galley(
+		pos2(count_left, rect.center().y - count_galley.size().y / 2.0),
+		count_galley,
+		colors.text,
+	);
+	response.widget_info(|| {
+		egui::WidgetInfo::labeled(
+			egui::Role::Label,
+			ui.is_enabled(),
+			format!("{label}, {count}"),
+		)
+	});
+}
+
 /// Below this the guide's side column moves under the main one.
 const TWO_COLUMNS: f32 = 720.0;
 const ASIDE: f32 = 300.0;
@@ -45,6 +132,8 @@ pub(crate) struct ServerPages {
 /// One row above the channel list.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Lead {
+	/// The owner's Boost Goal bar, with the server's boost count.
+	Boost(u32),
 	Progress(usize, usize),
 	ProgressBar(usize, usize),
 	Guide,
@@ -57,6 +146,11 @@ pub(crate) enum Lead {
 pub(crate) fn lead_rows(state: &State, guild: Id) -> Vec<Lead> {
 	let pages = state.server_pages(guild);
 	let mut rows = Vec::new();
+	if let Some(server) = state.guild(guild)
+		&& server.premium_progress_bar_enabled == Some(true)
+	{
+		rows.push(Lead::Boost(server.premium_subscription_count.unwrap_or(0)));
+	}
 	if let Some((done, all)) = state.guide_progress(guild) {
 		rows.extend([Lead::Progress(done, all), Lead::ProgressBar(done, all)]);
 	}
@@ -474,7 +568,7 @@ impl MessagingUi {
 		let scale = f32::from(self.text_sizes.channels) / 100.0;
 		let (rect, response) = ui.allocate_exact_size(
 			vec2(ui.available_width(), height),
-			if lead == Lead::Rule {
+			if matches!(lead, Lead::Rule | Lead::Boost(_)) {
 				Sense::hover()
 			} else {
 				Sense::click()
@@ -482,6 +576,10 @@ impl MessagingUi {
 		);
 		let painter = ui.painter();
 		let (page, label) = match lead {
+			Lead::Boost(boosts) => {
+				boost_goal(ui, rect, &response, boosts);
+				return None;
+			}
 			Lead::Progress(done, all) | Lead::ProgressBar(done, all) => {
 				let values = [("done", &*done.to_string()), ("total", &*all.to_string())];
 				let count = translate_args("server-guide-progress", &values);

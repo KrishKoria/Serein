@@ -90,6 +90,7 @@ find-conversation = 대화 찾기 또는 시작하기
 boost-goal = 부스트 목표
 boost-goal-count = { $boosts }/{ $goal } 부스트
 boost-goal-complete = 부스트 목표 🎉
+boost-goal-total = { $count } 부스트
 find-conversation-tooltip = 불러온 대화 검색(Ctrl/Cmd+K)
 friends = 친구
 members = 멤버

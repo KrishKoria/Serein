@@ -365,11 +365,9 @@ pub struct Guild {
 	pub premium_progress_bar_enabled: Option<bool>,
 }
 impl Guild {
-	/// Boosts everything on sale can buy: Level 3 (14) plus the standalone perks
-	/// (33 total). No wire field carries a goal target (verified 2026-12-21 across
-	/// the documented guild object, discord-api-types, and the userdoccers guild
-	/// reference); this mirrors the denominator Discord's client renders. Unverified
-	/// against a goal-setting payload — see docs/discord-compatibility.md.
+	/// The goal most servers' Boost Goal bar shows, used for every server. No field we know of
+	/// carries the goal, so servers whose bar shows 36 can't be told apart. See
+	/// docs/discord-compatibility.md.
 	pub const BOOST_GOAL: u32 = 33;
 	pub fn bytes(&self) -> usize {
 		std::mem::size_of::<Self>()

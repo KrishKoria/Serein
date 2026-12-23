@@ -90,6 +90,11 @@ find-conversation = Buscar o iniciar una conversación
 boost-goal = Meta de boosts
 boost-goal-count = { $boosts }/{ $goal } boosts
 boost-goal-complete = Meta de boosts 🎉
+boost-goal-total =
+    { $count ->
+        [one] { $count } boost
+       *[other] { $count } boosts
+    }
 find-conversation-tooltip = Buscar conversaciones cargadas (Ctrl/Cmd+K)
 friends = Amigos
 members = Miembros

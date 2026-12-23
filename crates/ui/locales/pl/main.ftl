@@ -86,6 +86,12 @@ find-conversation = Znajdź lub rozpocznij rozmowę
 boost-goal = Cel boostów
 boost-goal-count = { $boosts }/{ $goal } boostów
 boost-goal-complete = Cel boostów 🎉
+boost-goal-total =
+    { $count ->
+        [one] { $count } boost
+        [few] { $count } boosty
+       *[other] { $count } boostów
+    }
 find-conversation-tooltip = Szukaj we wczytanych rozmowach (Ctrl/Cmd+K)
 friends = Znajomi
 members = Członkowie
